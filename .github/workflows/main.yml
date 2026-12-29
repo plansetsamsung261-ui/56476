@@ -1,0 +1,49 @@
+name: Build Antarctic Roblox Game
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract project ZIP
+        run: |
+          mkdir -p extracted
+          unzip -q Antarctic_Last_Signal_GitHub_Build.zip -d extracted
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Rojo
+        run: cargo install rojo --version 7.5.1 --locked
+
+      - name: Build Roblox place
+        run: |
+          PROJECT_DIR=$(find extracted -name default.project.json -printf '%h\n' | head -n 1)
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Project file default.project.json not found"
+            exit 1
+          fi
+          mkdir -p build
+          cd "$PROJECT_DIR"
+          rojo build default.project.json -o "$GITHUB_WORKSPACE/build/ANTARCTIC_THE_LAST_SIGNAL.rbxl"
+
+      - name: Upload compiled game
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANTARCTIC-THE-LAST-SIGNAL
+          path: build/ANTARCTIC_THE_LAST_SIGNAL.rbxl
+          if-no-files-found: error
+          retention-days: 14
